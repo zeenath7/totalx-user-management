@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'otp_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -107,13 +108,13 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           );
                         } else {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Mobile number validated',
-                              ),
+                           Navigator.push(
+                             context,
+                            MaterialPageRoute(
+                             builder: (context) => OtpPage(
+                               phoneNumber: phoneController.text.trim(),
                             ),
+                           ),
                           );
                         }
                       },
