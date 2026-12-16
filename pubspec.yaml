@@ -38,6 +38,7 @@ dependencies:
   provider: ^6.1.6
   image_picker: ^1.2.4
   http: ^1.7.0
+  sendotp_flutter_sdk: ^0.0.2
 
 dev_dependencies:
   flutter_test:

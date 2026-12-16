@@ -1,4 +1,7 @@
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../viewmodels/auth_viewmodel.dart';
 import 'otp_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -18,8 +21,50 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  Future<void> handleSendOtp() async {
+    final phoneNumber = phoneController.text.trim();
+
+    if (!RegExp(r'^[0-9]{10}$').hasMatch(phoneNumber)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter a valid mobile number'),
+        ),
+      );
+      return;
+    }
+
+    final authViewModel = context.read<AuthViewModel>();
+
+    final success =
+        await authViewModel.sendOtp(phoneNumber);
+
+    if (!mounted) return;
+
+    if (success) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => OtpPage(
+            phoneNumber: phoneNumber,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            authViewModel.errorMessage ??
+                'Failed to send OTP',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final authViewModel = context.watch<AuthViewModel>();
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -73,6 +118,7 @@ class _LoginPageState extends State<LoginPage> {
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
                     maxLength: 10,
+                    enabled: !authViewModel.isLoading,
                     decoration: InputDecoration(
                       prefixText: '+91  ',
                       hintText: 'Mobile number',
@@ -92,33 +138,24 @@ class _LoginPageState extends State<LoginPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.black,
                         foregroundColor: Colors.white,
+                        disabledBackgroundColor: Colors.black54,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      onPressed: () {
-                        if (!RegExp(r'^[0-9]{10}$')
-                            .hasMatch(phoneController.text.trim())) {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Enter a valid mobile number',
+                      onPressed: authViewModel.isLoading
+                          ? null
+                          : handleSendOtp,
+                      child: authViewModel.isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
                               ),
-                            ),
-                          );
-                        } else {
-                           Navigator.push(
-                             context,
-                            MaterialPageRoute(
-                             builder: (context) => OtpPage(
-                               phoneNumber: phoneController.text.trim(),
-                            ),
-                           ),
-                          );
-                        }
-                      },
-                      child: const Text('Get OTP'),
+                            )
+                          : const Text('Get OTP'),
                     ),
                   ),
 
