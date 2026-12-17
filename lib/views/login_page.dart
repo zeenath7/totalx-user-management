@@ -1,52 +1,25 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../viewmodels/auth_viewmodel.dart';
-import 'otp_page.dart';
 
-class LoginPage extends StatefulWidget {
+class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
-  @override
-  State<LoginPage> createState() => _LoginPageState();
-}
-
-class _LoginPageState extends State<LoginPage> {
-  final TextEditingController phoneController =
-      TextEditingController();
-
-  @override
-  void dispose() {
-    phoneController.dispose();
-    super.dispose();
-  }
-
-  Future<void> handleSendOtp() async {
-    final phoneNumber = phoneController.text.trim();
-
-    if (!RegExp(r'^[0-9]{10}$').hasMatch(phoneNumber)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter a valid mobile number'),
-        ),
-      );
-      return;
-    }
-
+  Future<void> handleGoogleSignIn(
+    BuildContext context,
+  ) async {
     final authViewModel = context.read<AuthViewModel>();
 
     final success =
-        await authViewModel.sendOtp(phoneNumber);
+        await authViewModel.signInWithGoogle();
 
-    if (!mounted) return;
+    if (!context.mounted) return;
 
     if (success) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => OtpPage(
-            phoneNumber: phoneNumber,
-          ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Login successful!'),
+          backgroundColor: Colors.green,
         ),
       );
     } else {
@@ -54,8 +27,9 @@ class _LoginPageState extends State<LoginPage> {
         SnackBar(
           content: Text(
             authViewModel.errorMessage ??
-                'Failed to send OTP',
+                'Google Sign-In failed',
           ),
+          backgroundColor: Colors.red,
         ),
       );
     }
@@ -63,112 +37,148 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final authViewModel = context.watch<AuthViewModel>();
+    final authViewModel =
+        context.watch<AuthViewModel>();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFAFAFA),
+
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 24,
+            ),
+
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
+              constraints: const BoxConstraints(
+                maxWidth: 360,
+              ),
+
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment:
+                    CrossAxisAlignment.stretch,
+
                 children: [
                   const Text(
                     'Login or create an Account',
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
 
-                  const SizedBox(height: 50),
+                  const SizedBox(height: 80),
 
-                  const Center(
-                    child: Text(
-                      'Welcome\nTOTAL-X',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF006B91),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  const Center(
-                    child: Icon(
-                      Icons.shopping_bag_outlined,
-                      size: 150,
+                  const Text(
+                    'Welcome\nTOTAL-X',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
                       color: Color(0xFF006B91),
                     ),
                   ),
 
-                  const SizedBox(height: 50),
+                  const SizedBox(height: 35),
 
-                  const Text('Enter your mobile number'),
-
-                  const SizedBox(height: 10),
-
-                  TextField(
-                    controller: phoneController,
-                    keyboardType: TextInputType.phone,
-                    maxLength: 10,
-                    enabled: !authViewModel.isLoading,
-                    decoration: InputDecoration(
-                      prefixText: '+91  ',
-                      hintText: 'Mobile number',
-                      counterText: '',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                  // Temporary illustration
+                  const SizedBox(
+                    height: 234,
+                    child: Icon(
+                      Icons.shopping_bag_outlined,
+                      size: 180,
+                      color: Color(0xFF006B91),
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 55),
 
+                  // Google Sign-In button
                   SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: Colors.black54,
+                    height: 48,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black,
+                        side: const BorderSide(
+                          color: Color(0xFFDADCE0),
+                        ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius:
+                              BorderRadius.circular(6),
                         ),
                       ),
+
                       onPressed: authViewModel.isLoading
                           ? null
-                          : handleSendOtp,
+                          : () =>
+                              handleGoogleSignIn(context),
+
                       child: authViewModel.isLoading
                           ? const SizedBox(
-                              width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
+                              width: 22,
+                              child:
+                                  CircularProgressIndicator(
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Text('Get OTP'),
+                          : const Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'G',
+                                  style: TextStyle(
+                                    color: Color(0xFF4285F4),
+                                    fontSize: 23,
+                                    fontWeight:
+                                        FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text(
+                                  'Continue With Google',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ),
 
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 16),
 
-                  const Text(
-                    "By continuing, I agree to Total-X's "
-                    "Terms and Conditions & Privacy Policy.",
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey,
+                  const Text.rich(
+                    TextSpan(
+                      text:
+                          "By Continuing, I agree to TotalX's ",
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'Terms and condition',
+                          style: TextStyle(
+                            color: Color(0xFF4285F4),
+                          ),
+                        ),
+                        TextSpan(text: ' & '),
+                        TextSpan(
+                          text: 'privacy policy',
+                          style: TextStyle(
+                            color: Color(0xFF4285F4),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+
+                  const SizedBox(height: 50),
                 ],
               ),
             ),

@@ -1,39 +1,51 @@
-import 'package:sendotp_flutter_sdk/sendotp_flutter_sdk.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthService {
-  static const String widgetId =
-      String.fromEnvironment('MSG91_WIDGET_ID');
+  final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  static const String authToken =
-      String.fromEnvironment('MSG91_WIDGET_TOKEN');
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
-  void initialize() {
-    if (widgetId.isEmpty || authToken.isEmpty) {
-      throw StateError('MSG91 configuration is missing');
+  bool _initialized = false;
+
+  User? get currentUser => _auth.currentUser;
+
+  Stream<User?> get authStateChanges =>
+      _auth.authStateChanges();
+
+  Future<UserCredential> signInWithGoogle() async {
+    // Google Sign-In for Web
+    if (kIsWeb) {
+      final provider = GoogleAuthProvider();
+
+      return await _auth.signInWithPopup(provider);
     }
 
-    OTPWidget.initializeWidget(widgetId, authToken);
+    // Google Sign-In for Android
+    if (!_initialized) {
+      await _googleSignIn.initialize();
+      _initialized = true;
+    }
+
+    final GoogleSignInAccount googleUser =
+        await _googleSignIn.authenticate();
+
+    final GoogleSignInAuthentication googleAuth =
+        googleUser.authentication;
+
+    final credential = GoogleAuthProvider.credential(
+      idToken: googleAuth.idToken,
+    );
+
+    return await _auth.signInWithCredential(credential);
   }
 
-  Future<dynamic> sendOtp(String phoneNumber) async {
-    return await OTPWidget.sendOTP({
-      'identifier': '91$phoneNumber',
-    });
-  }
+  Future<void> signOut() async {
+    await _auth.signOut();
 
-  Future<dynamic> verifyOtp(
-    String requestId,
-    String otp,
-  ) async {
-    return await OTPWidget.verifyOTP({
-      'reqId': requestId,
-      'otp': otp,
-    });
-  }
-
-  Future<dynamic> resendOtp(String requestId) async {
-    return await OTPWidget.retryOTP({
-      'reqId': requestId,
-    });
+    if (!kIsWeb && _initialized) {
+      await _googleSignIn.signOut();
+    }
   }
 }

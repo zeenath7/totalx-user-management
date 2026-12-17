@@ -1,5 +1,5 @@
-
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
@@ -7,117 +7,56 @@ class AuthViewModel extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
-  String? _requestId;
-  String? _accessToken;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-  String? get requestId => _requestId;
-  String? get accessToken => _accessToken;
+
+  User? get currentUser => _authService.currentUser;
+
+  Stream<User?> get authStateChanges =>
+      _authService.authStateChanges;
 
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();
   }
 
-  // Send OTP
-  Future<bool> sendOtp(String phoneNumber) async {
+  // Google Sign-In
+  Future<bool> signInWithGoogle() async {
     if (_isLoading) return false;
 
     _errorMessage = null;
-    _requestId = null;
-    _accessToken = null;
     _setLoading(true);
 
     try {
-      _authService.initialize();
+      final result =
+          await _authService.signInWithGoogle();
 
-      final response =
-          await _authService.sendOtp(phoneNumber);
-
-      if (response is Map &&
-          response['type'] == 'success' &&
-          response['message'] is String &&
-          response['message'].toString().isNotEmpty) {
-        _requestId = response['message'].toString();
-        return true;
-      }
-
-      _errorMessage = 'Failed to send OTP.';
+      return result.user != null;
+    } on FirebaseAuthException catch (e) {
+      _errorMessage =
+          e.message ?? 'Google Sign-In failed.';
       return false;
     } catch (e) {
-      _errorMessage = 'Unable to send OTP. Please try again.';
+      _errorMessage =
+          'Unable to sign in. Please try again.';
       return false;
     } finally {
       _setLoading(false);
     }
   }
 
-  // Verify OTP
-  Future<bool> verifyOtp(String otp) async {
-    if (_isLoading) return false;
-
-    if (_requestId == null) {
-      _errorMessage = 'Please request an OTP first.';
-      notifyListeners();
-      return false;
-    }
-
-    _errorMessage = null;
-    _accessToken = null;
-    _setLoading(true);
-
-    try {
-      final response = await _authService.verifyOtp(
-        _requestId!,
-        otp,
-      );
-
-      if (response is Map &&
-          response['type'] == 'success' &&
-          response['message'] is String &&
-          response['message'].toString().isNotEmpty) {
-        _accessToken = response['message'].toString();
-        return true;
-      }
-
-      _errorMessage = 'Invalid or expired OTP.';
-      return false;
-    } catch (e) {
-      _errorMessage = 'Unable to verify OTP.';
-      return false;
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  // Resend OTP
-  Future<bool> resendOtp() async {
-    if (_isLoading) return false;
-
-    if (_requestId == null) {
-      _errorMessage = 'Please request an OTP first.';
-      notifyListeners();
-      return false;
-    }
+  // Logout
+  Future<void> signOut() async {
+    if (_isLoading) return;
 
     _errorMessage = null;
     _setLoading(true);
 
     try {
-      final response =
-          await _authService.resendOtp(_requestId!);
-
-      if (response is Map &&
-          response['type'] == 'success') {
-        return true;
-      }
-
-      _errorMessage = 'Failed to resend OTP.';
-      return false;
+      await _authService.signOut();
     } catch (e) {
-      _errorMessage = 'Unable to resend OTP.';
-      return false;
+      _errorMessage = 'Unable to sign out.';
     } finally {
       _setLoading(false);
     }
