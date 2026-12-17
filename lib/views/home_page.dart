@@ -6,8 +6,46 @@ import '../viewmodels/user_viewmodel.dart';
 import '../widgets/add_user_dialog.dart';
 import '../widgets/sort_dialog.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  // Lazy loading
+  void _onScroll() {
+    if (!_scrollController.hasClients || !mounted) return;
+
+    final viewModel = context.read<UserViewModel>();
+
+    if (viewModel.hasActiveFilter ||
+        viewModel.isLoading ||
+        !viewModel.hasMore ||
+        viewModel.errorMessage != null) {
+      return;
+    }
+
+    if (_scrollController.position.extentAfter <= 200) {
+      viewModel.fetchUsers();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   // Open Add User popup
   void _showAddUserDialog(BuildContext context) {
@@ -52,6 +90,12 @@ class HomePage extends StatelessWidget {
     final userViewModel = context.watch<UserViewModel>();
     final users = userViewModel.users;
 
+    final showFooter =
+        !userViewModel.hasActiveFilter &&
+        (userViewModel.hasMore ||
+            userViewModel.isLoading ||
+            userViewModel.errorMessage != null);
+
     return Scaffold(
       backgroundColor: const Color(0xFFECECEC),
 
@@ -86,7 +130,6 @@ class HomePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // Search bar and filter button
             Row(
               children: [
@@ -105,8 +148,7 @@ class HomePage extends StatelessWidget {
                         vertical: 10,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(30),
+                        borderRadius: BorderRadius.circular(30),
                       ),
                     ),
                   ),
@@ -147,8 +189,7 @@ class HomePage extends StatelessWidget {
             // User list
             Expanded(
               child: userViewModel.isSearching ||
-                      (userViewModel.isLoading &&
-                          users.isEmpty)
+                      (userViewModel.isLoading && users.isEmpty)
                   ? const Center(
                       child: CircularProgressIndicator(),
                     )
@@ -166,8 +207,7 @@ class HomePage extends StatelessWidget {
                               ),
                               TextButton(
                                 onPressed: () {
-                                  if (userViewModel
-                                      .hasActiveFilter) {
+                                  if (userViewModel.hasActiveFilter) {
                                     userViewModel.searchUsers(
                                       userViewModel.searchQuery,
                                     );
@@ -183,7 +223,7 @@ class HomePage extends StatelessWidget {
                           ),
                         )
 
-                      // Empty list or no matching users
+                      // Empty list
                       : users.isEmpty
                           ? Center(
                               child: Text(
@@ -196,11 +236,10 @@ class HomePage extends StatelessWidget {
                               ),
                             )
 
-                          // Display users
+                          // Display users with lazy loading
                           : RefreshIndicator(
                               onRefresh: () async {
-                                if (userViewModel
-                                    .hasActiveFilter) {
+                                if (userViewModel.hasActiveFilter) {
                                   userViewModel.searchUsers(
                                     userViewModel.searchQuery,
                                   );
@@ -211,10 +250,46 @@ class HomePage extends StatelessWidget {
                                 }
                               },
                               child: ListView.builder(
+                                controller: _scrollController,
                                 physics:
                                     const AlwaysScrollableScrollPhysics(),
-                                itemCount: users.length,
+                                itemCount: users.length +
+                                    (showFooter ? 1 : 0),
                                 itemBuilder: (context, index) {
+                                  // Pagination footer
+                                  if (index == users.length) {
+                                    if (userViewModel.isLoading) {
+                                      return const Padding(
+                                        padding: EdgeInsets.all(16),
+                                        child: Center(
+                                          child:
+                                              CircularProgressIndicator(),
+                                        ),
+                                      );
+                                    }
+
+                                    if (userViewModel.errorMessage !=
+                                        null) {
+                                      return Center(
+                                        child: TextButton(
+                                          onPressed: () {
+                                            userViewModel.fetchUsers();
+                                          },
+                                          child: const Text('Retry'),
+                                        ),
+                                      );
+                                    }
+
+                                    return Center(
+                                      child: TextButton(
+                                        onPressed: () {
+                                          userViewModel.fetchUsers();
+                                        },
+                                        child: const Text('Load more'),
+                                      ),
+                                    );
+                                  }
+
                                   final user = users[index];
 
                                   final profileImage =
@@ -235,7 +310,6 @@ class HomePage extends StatelessWidget {
                                           const EdgeInsets.all(12),
                                       child: Row(
                                         children: [
-
                                           // Profile image
                                           CircleAvatar(
                                             radius: 32,
@@ -258,13 +332,11 @@ class HomePage extends StatelessWidget {
                                           Expanded(
                                             child: Column(
                                               crossAxisAlignment:
-                                                  CrossAxisAlignment
-                                                      .start,
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Text(
                                                   'Name: ${user.name}',
-                                                  style:
-                                                      const TextStyle(
+                                                  style: const TextStyle(
                                                     fontSize: 16,
                                                     fontWeight:
                                                         FontWeight.w600,
@@ -275,8 +347,7 @@ class HomePage extends StatelessWidget {
 
                                                 Text(
                                                   'Age: ${user.age}',
-                                                  style:
-                                                      const TextStyle(
+                                                  style: const TextStyle(
                                                     fontSize: 14,
                                                   ),
                                                 ),
@@ -285,8 +356,7 @@ class HomePage extends StatelessWidget {
 
                                                 Text(
                                                   'Phone: ${user.phone}',
-                                                  style:
-                                                      const TextStyle(
+                                                  style: const TextStyle(
                                                     fontSize: 14,
                                                     color: Colors.grey,
                                                   ),
