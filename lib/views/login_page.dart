@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../viewmodels/auth_viewmodel.dart';
 
 class LoginPage extends StatelessWidget {
@@ -83,13 +84,13 @@ class LoginPage extends StatelessWidget {
 
                   const SizedBox(height: 35),
 
-                  // Temporary illustration
-                  const SizedBox(
-                    height: 234,
-                    child: Icon(
-                      Icons.shopping_bag_outlined,
-                      size: 180,
-                      color: Color(0xFF006B91),
+                  // Login illustration
+                  Center(
+                    child: Image.asset(
+                      'assets/images/login_illustration.png',
+                      width: 298,
+                      height: 234,
+                      fit: BoxFit.contain,
                     ),
                   ),
 
@@ -125,21 +126,20 @@ class LoginPage extends StatelessWidget {
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Row(
+                          : Row(
                               mainAxisAlignment:
                                   MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  'G',
-                                  style: TextStyle(
-                                    color: Color(0xFF4285F4),
-                                    fontSize: 23,
-                                    fontWeight:
-                                        FontWeight.bold,
-                                  ),
+                                // Google SVG logo
+                                SvgPicture.asset(
+                                  'assets/images/google_logo.svg',
+                                  width: 22,
+                                  height: 22,
                                 ),
-                                SizedBox(width: 12),
-                                Text(
+
+                                const SizedBox(width: 12),
+
+                                const Text(
                                   'Continue With Google',
                                   style: TextStyle(
                                     fontSize: 14,
