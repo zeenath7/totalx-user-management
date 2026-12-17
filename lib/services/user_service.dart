@@ -8,7 +8,6 @@ class UserService {
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Get the logged-in account's user collection
   CollectionReference<Map<String, dynamic>>
       get _usersCollection {
     final uid = _auth.currentUser?.uid;
@@ -23,25 +22,36 @@ class UserService {
         .collection('users');
   }
 
-  // Add a new user
+  // Add user
   Future<void> addUser(UserModel user) async {
     await _usersCollection.add(user.toMap());
   }
 
-  // Retrieve users with pagination
+  // Get users with pagination
   Future<QuerySnapshot<Map<String, dynamic>>> getUsers({
     DocumentSnapshot<Map<String, dynamic>>? lastDocument,
     int limit = 10,
   }) async {
-    Query<Map<String, dynamic>> query =
-        _usersCollection
-            .orderBy(FieldPath.documentId)
-            .limit(limit);
+    Query<Map<String, dynamic>> query = _usersCollection
+        .orderBy(FieldPath.documentId)
+        .limit(limit);
 
     if (lastDocument != null) {
       query = query.startAfterDocument(lastDocument);
     }
 
     return await query.get();
+  }
+
+  // Get all users for search
+  Future<List<UserModel>> getAllUsers() async {
+    final snapshot = await _usersCollection.get();
+
+    return snapshot.docs.map((doc) {
+      return UserModel.fromMap(
+        doc.data(),
+        doc.id,
+      );
+    }).toList();
   }
 }

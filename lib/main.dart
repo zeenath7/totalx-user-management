@@ -8,6 +8,7 @@ import 'firebase_options.dart';
 import 'views/login_page.dart';
 import 'views/home_page.dart';
 import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/user_viewmodel.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +17,6 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // Remember login session on web
   if (kIsWeb) {
     await FirebaseAuth.instance.setPersistence(
       Persistence.LOCAL,
@@ -73,7 +73,12 @@ class AuthWrapper extends StatelessWidget {
         }
 
         if (snapshot.hasData) {
-          return const HomePage();
+          return ChangeNotifierProvider<UserViewModel>(
+            key: ValueKey(snapshot.data!.uid),
+            create: (_) =>
+                UserViewModel()..fetchUsers(),
+            child: const HomePage(),
+          );
         }
 
         return const LoginPage();
